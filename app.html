@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pumping Lemma Lab</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #f5f5f7; --soft: #a1a1a6; --line: #424245; --panel: #161617; --blue: #2997ff; --fill: #0071e3;
+    --v: #b64400; --x: #0071e3; --y: #1d7a46;
+    --ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    --mono: "SF Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 17px/1.5 var(--ui); background: #000; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 22px; }
+  h1, h2, h3 { line-height: 1.1; margin: 0; }
+  h1 { font-size: clamp(40px, 7vw, 72px); letter-spacing: -.035em; font-weight: 600; text-wrap: balance; }
+  h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.025em; font-weight: 600; text-wrap: balance; margin-bottom: 12px; }
+  h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  p { margin: 0 0 12px; max-width: 66ch; }
+  .lead { font-size: clamp(19px, 2.2vw, 23px); line-height: 1.4; color: var(--soft); }
+
+  /* the one frosted surface: a bar that content scrolls under */
+  header { position: sticky; top: 0; z-index: 5; background: rgba(22,22,23,.78); border-bottom: 1px solid rgba(255,255,255,.1);
+    -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; flex-wrap: wrap; }
+  .brand { font-weight: 600; font-size: 19px; letter-spacing: -.01em; color: var(--ink); text-decoration: none; }
+  nav a { color: var(--soft); text-decoration: none; font-size: 14px; margin-left: 26px; padding: 6px 0; display: inline-block; }
+  nav a:hover, nav a[aria-current="page"] { color: var(--ink); }
+
+  a.text { color: var(--blue); text-decoration: none; }
+  a.text:hover { text-decoration: underline; }
+  button { font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; border: 0; border-radius: 999px; padding: 8px 18px; background: transparent; }
+  .btn { background: #2c2c2e; }
+  .btn:hover { background: #3a3a3c; }
+  .btn.main { background: var(--fill); color: #fff; min-width: 96px; }
+  .btn.main:hover { background: #0077ed; }
+  .btn.big { font-size: 17px; padding: 12px 26px; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: var(--panel); border: 1px solid #2c2c2e; }
+  .seg button { padding: 6px 16px; }
+  .seg button[aria-pressed="true"] { background: #48484a; font-weight: 600; }
+  :focus-visible { outline: 3px solid rgba(0,113,227,.6); outline-offset: 2px; }
+  input[type=text] { font: 18px var(--mono); letter-spacing: .12em; color: var(--ink); background: #000; border: 1px solid var(--line);
+    border-radius: 10px; padding: 7px 14px; width: 230px; max-width: 100%; }
+  input[type=range] { width: 100%; accent-color: var(--blue); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0; }
+
+  .well { background: var(--panel); border-radius: 18px; padding: 22px; min-width: 0; }
+  .strip { display: flex; gap: 6px; overflow-x: auto; padding: 6px 2px 10px; }
+  .tile { flex: 0 0 auto; width: 40px; height: 48px; display: grid; place-items: center; border-radius: 8px; font: 500 21px var(--mono);
+    background: #2c2c2e; border: 1px solid var(--line); }
+  .tile.done { color: #6e6e73; }
+  .tile.head { background: var(--ink); border-color: var(--ink); color: #000; }
+  .tile.v { background: var(--v); } .tile.x { background: var(--x); } .tile.y { background: var(--y); }
+  .tile.v, .tile.x, .tile.y { color: #fff; border-color: transparent; }
+
+  .bench { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 14px; margin-top: 8px; }
+  svg { display: block; margin: 0 auto; font-family: var(--ui); }
+  #diagram { width: 100%; height: auto; }
+  .scrollx { overflow-x: auto; }
+  .tube { height: 270px; width: 96px; margin: 0 auto; display: flex; flex-direction: column-reverse; gap: 3px; padding: 6px;
+    border: 1.5px solid #6e6e73; border-top: 0; border-radius: 0 0 14px 14px; overflow: hidden; background: #000; }
+  .plate { flex: 0 0 26px; border-radius: 6px; color: #fff; font: 600 14px/26px var(--mono); text-align: center; }
+  .plate.A { background: var(--fill); } .plate.B { background: var(--v); } .plate.Z { background: #636366; }
+  .plate.drop { animation: drop .35s cubic-bezier(.3,1.3,.5,1); }
+  @keyframes drop { from { transform: translateY(-160px); opacity: 0; } }
+
+  .say { min-height: 26px; margin: 14px 0 0; }
+  .verdict { border-radius: 12px; padding: 13px 18px; font-weight: 500; background: var(--panel); overflow-wrap: anywhere; }
+  .verdict.good { color: #6fe0a0; background: #0f2a1c; }
+  .verdict.bad { color: #ff9a9f; background: #331316; }
+  .verdict.warn { color: #ffc266; background: #33240a; }
+  .well .verdict { background-clip: padding-box; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chip { font-size: 14px; padding: 4px 12px; border-radius: 999px; background: #2c2c2e; color: var(--soft); }
+  .chip.ok { background: var(--y); color: #fff; }
+
+  .knobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 6px 30px; margin: 16px 0; }
+  label { display: grid; grid-template-columns: 108px minmax(0, 1fr) 26px; gap: 10px; align-items: center; font-size: 15px; }
+  .key { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: var(--soft); margin: 6px 0 14px; }
+  .key span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; background: var(--c); border: 1px solid rgba(255,255,255,.18); }
+  .map { overflow-x: auto; padding: 4px; }
+  .maprow { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }
+  .maprow b { flex: 0 0 62px; font-size: 13px; font-weight: 400; color: var(--soft); }
+  .cell { flex: 0 0 26px; height: 26px; padding: 0; border-radius: 6px; font-size: 13px; background: #4a1d21; color: #ff9a9f; }
+  .cell.ok { background: var(--y); color: #fff; }
+  .cell.on { box-shadow: 0 0 0 2px var(--ink); }
+  .well.map { padding: 26px 22px 22px; }
+  #tree { overflow-x: auto; }
+  .more { margin-top: 36px; }
+  .more h3 { font-size: 19px; margin-top: 26px; }
+  ol { max-width: 66ch; padding-left: 22px; margin: 0 0 12px; }
+  li { margin-bottom: 8px; }
+  table { border-collapse: collapse; width: 100%; max-width: 620px; font-size: 15px; margin-bottom: 8px; }
+  th, td { text-align: left; padding: 7px 14px; border-bottom: 1px solid var(--line); }
+  th { color: var(--soft); font-weight: 500; }
+  tr.now td { background: #0b2a4a; }
+  .terms { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; padding: 0 0 88px; border-top: 1px solid var(--line); padding-top: 72px; }
+  .terms h2 { font-size: 28px; }
+  dt { font-weight: 600; margin-top: 14px; }
+  dd { margin: 0; color: var(--soft); }
+
+  .lab { padding-top: 40px; padding-bottom: 72px; }
+  .tour { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 12px 12px 20px; margin-bottom: 36px; font-size: 15px; }
+  .tour p { margin: 0; flex: 1 1 260px; }
+
+  .hero { text-align: center; padding-top: 84px; padding-bottom: 48px; }
+  .hero h1 { max-width: 14ch; margin: 0 auto 20px; }
+  .hero .lead { margin: 0 auto 28px; max-width: 34ch; }
+  .hero .row { justify-content: center; gap: 24px; margin: 0; }
+  .stage { background: var(--panel); border-radius: 24px; padding: 36px 20px 20px; display: grid; justify-items: center; gap: 18px; }
+  .stage .strip { max-width: 100%; }
+  .stage .tube { height: 150px; }
+  .stage .say { text-align: center; margin: 0; min-height: 52px; }
+  .feature { display: grid; grid-template-columns: 2fr 3fr; gap: 48px; align-items: center; padding: 72px 0; border-bottom: 1px solid var(--line); }
+  .feature h2 { font-size: clamp(26px, 3vw, 32px); }
+  .feature p { color: var(--soft); }
+  .feature .well { overflow-x: auto; }
+  #miniDiagram { width: 100%; min-width: 420px; height: auto; }
+  #miniMap .cell { display: inline-block; }
+  .rule { padding: 88px 0; text-align: center; }
+  .rule p { margin-left: auto; margin-right: auto; }
+  .bar { display: grid; grid-template-columns: 3fr 2fr 2fr 2fr 3fr; gap: 3px; margin: 36px 0 12px; }
+  .bar div { padding: 18px 2px; font: 600 24px var(--mono); background: var(--panel); border-radius: 6px; }
+  .bar small { display: block; font: 13px var(--ui); margin-top: 4px; }
+  .bar .v { background: var(--v); } .bar .x { background: var(--x); } .bar .y { background: var(--y); }
+  .bar .v, .bar .x, .bar .y { color: #fff; }
+  footer { background: var(--panel); color: var(--soft); font-size: 13px; padding: 26px 0; }
+  [hidden] { display: none !important; }
+  @media (max-width: 720px) {
+    nav a { margin: 0 14px 0 0; }
+    .tile { width: 34px; height: 44px; font-size: 19px; }
+    header .wrap { padding-top: 8px; gap: 0; }
+    .feature { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 48px 0; }
+    .bench, .terms { grid-template-columns: minmax(0, 1fr); }
+    th, td { padding: 6px 8px; }
+    .seg button { padding: 6px 11px; font-size: 14px; }
+    #diagram { width: 540px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .plate.drop { animation: none; } }
+  @media (prefers-reduced-transparency: reduce) { header { background: #161617; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="#view=home">Pumping Lemma Lab</a>
+    <nav id="views" aria-label="Main">
+      <a href="#view=home" data-view="home">Overview</a>
+      <a href="#view=machine" data-view="machine">Stack machine</a>
+      <a href="#view=pump" data-view="pump">Pump it</a>
+      <a href="#view=tree" data-view="tree">Parse tree</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div id="home">
+    <div class="wrap hero">
+      <h1>Why a stack can’t count to three.</h1>
+      <p class="lead">See the pumping lemma for context-free languages work, one step at a time.</p>
+      <div class="row">
+        <button class="btn main big" id="startTour">Start the tour</button>
+        <a class="text" href="#view=machine">Skip to the lab</a>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="stage">
+        <div class="strip" id="heroTape" aria-label="Input tape"></div>
+        <div class="tube" id="heroStack" aria-label="Stack"></div>
+        <p class="say" id="heroSay"></p>
+        <button class="btn" id="heroPause">Pause</button>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h2>A machine with one memory.</h2>
+          <p>A pushdown automaton reads left to right and can only use the top of its stack. Run it and watch every push and pop.</p>
+          <a class="text" href="#view=machine">Open the stack machine</a>
+        </div>
+        <div class="well"><svg id="miniDiagram" viewBox="0 0 660 220" role="img" aria-label="State diagram preview"></svg></div>
+      </div>
+      <div class="feature">
+        <div>
+          <h2>Every window, at a glance.</h2>
+          <p>For aⁿbⁿcⁿ with p = 4, not one choice of window survives pumping. Pick any square and see it break.</p>
+          <a class="text" href="#view=pump">Open Pump it</a>
+        </div>
+        <div class="well map" id="miniMap" aria-label="Window map preview"></div>
+      </div>
+      <div class="feature">
+        <div>
+          <h2>Where the loop comes from.</h2>
+          <p>A long string needs a tall parse tree, and a tall tree repeats a variable. That repeat is the part you can pump.</p>
+          <a class="text" href="#view=tree">Open the parse tree</a>
+        </div>
+        <div class="well" id="miniTree"></div>
+      </div>
+
+      <div class="rule">
+        <h2>The lemma in one picture.</h2>
+        <p class="lead">Every long enough string of a context-free language can be cut into five parts.</p>
+        <div class="bar">
+          <div>u<small>stays</small></div><div class="v">v<small>repeats</small></div><div class="x">x<small>stays</small></div><div class="y">y<small>repeats</small></div><div>z<small>stays</small></div>
+        </div>
+        <p>v and y are not both empty, vxy is at most p long, and u vⁱ x yⁱ z is still in the language for every i.</p>
+      </div>
+
+      <div class="terms">
+        <div>
+          <h2>Words used here.</h2>
+          <dl>
+            <dt>String and language</dt><dd>A string is a row of letters. A language is a set of strings that follow a pattern.</dd>
+            <dt>Context-free language</dt><dd>A language that a context-free grammar can generate, such as matched brackets.</dd>
+            <dt>Pushdown automaton</dt><dd>A machine with a few states and one stack that is allowed to guess. It accepts exactly the context-free languages.</dd>
+            <dt>Pumping</dt><dd>Copying two chosen parts of a string, v and y, the same number of times.</dd>
+            <dt>Pumping length p</dt><dd>The length from which every string of the language can be pumped.</dd>
+          </dl>
+        </div>
+        <div>
+          <h2>How a proof goes.</h2>
+          <p>The lemma shows that a language is not context-free, by contradiction.</p>
+          <ol>
+            <li>Suppose the language is context-free, so some p exists. You do not get to choose p.</li>
+            <li>Choose one string of the language with at least p letters.</li>
+            <li>Consider every allowed way of cutting it into u v x y z.</li>
+            <li>For each one, find an i that takes the string out of the language.</li>
+          </ol>
+          <p>It only works one way: surviving the lemma does not prove that a language is context-free.</p>
+        </div>
+      </div>
+    </div>
+    <footer><div class="wrap">Minor project for UMJDTT-512, Theory of Computation. SIIEDC, University of Jammu.</div></footer>
+  </div>
+
+  <div class="wrap lab" id="lab">
+    <div class="tour" id="tour" hidden>
+      <p id="tourText" aria-live="polite"></p>
+      <div><button class="btn" id="tourSkip">End tour</button> <button class="btn main" id="tourNext">Next</button></div>
+    </div>
+
+  <section id="machine">
+    <h2>One stack can match two counts, but not three</h2>
+    <p>A pushdown automaton is the machine for context-free languages. It reads left to right and remembers only what it stacks.</p>
+    <div class="row">
+      <div class="seg" id="machines">
+        <button data-id="anbn">aⁿbⁿ</button>
+        <button data-id="anbncn">aⁿbⁿcⁿ</button>
+        <button data-id="wwr">mirror wwᴿ</button>
+      </div>
+      <input type="text" id="word" maxlength="14" spellcheck="false" autocomplete="off" aria-label="Input string">
+    </div>
+    <p id="about"></p>
+    <div class="strip" id="tape" aria-label="Input tape"></div>
+    <div class="bench">
+      <div class="well"><h3>States</h3><div class="scrollx"><svg id="diagram" viewBox="0 0 660 220" role="img" aria-label="State diagram"></svg></div></div>
+      <div class="well"><h3>Stack</h3><div class="tube" id="stack"></div></div>
+    </div>
+    <p class="say" id="say" aria-live="polite"></p>
+    <div class="row">
+      <button class="btn main" id="play">Play</button>
+      <button class="btn" id="back">Back</button>
+      <button class="btn" id="step">Step</button>
+      <button class="btn" id="restart">Restart</button>
+    </div>
+    <div class="verdict" id="result" hidden></div>
+    <div class="more">
+      <h3>The rules this machine follows</h3>
+      <p>Each row is one move. ε means nothing is read, popped or pushed. The row used in the current step is highlighted.</p>
+      <div class="scrollx"><table><thead><tr><th>In state</th><th>Reads</th><th>Pops</th><th>Pushes</th><th>Goes to</th></tr></thead><tbody id="rules"></tbody></table></div>
+      <h3>Why this happens</h3>
+      <p id="why"></p>
+    </div>
+    <div id="guessBox" hidden>
+      <h3 style="margin-top:16px">The machine must guess where the middle is</h3>
+      <p>It is nondeterministic: it tries every guess, and accepts if any one of them works.</p>
+      <div class="chips" id="guesses"></div>
+    </div>
+  </section>
+
+  <section id="pumpView">
+    <h2>Cut a string into u v x y z, then pump v and y</h2>
+    <p>If a language is context-free, some number p guarantees that every string of length p or more has a split, with vxy no longer than p and v, y not both empty, that stays in the language for every i.</p>
+    <div class="row">
+      <div class="seg" id="langs">
+        <button data-id="anbn">aⁿbⁿ</button>
+        <button data-id="anbncn">aⁿbⁿcⁿ</button>
+        <button data-id="ww">ww</button>
+      </div>
+    </div>
+    <div class="knobs">
+      <label>p <input type="range" id="p" min="1" max="6"><output></output></label>
+      <label>i (copies) <input type="range" id="i" min="0" max="5"><output></output></label>
+      <label>Window start <input type="range" id="start" min="0"><output></output></label>
+      <label>Length of v <input type="range" id="v" min="0"><output></output></label>
+      <label>Length of x <input type="range" id="x" min="0"><output></output></label>
+      <label>Length of y <input type="range" id="y" min="0"><output></output></label>
+    </div>
+    <div class="key"><span style="--c:var(--v)">v is copied</span><span style="--c:var(--x)">x stays</span><span style="--c:var(--y)">y is copied</span><span style="--c:#2c2c2e">u and z stay</span></div>
+    <div class="well">
+      <h3>Your string</h3><div class="strip" id="original"></div>
+      <h3>After pumping</h3><div class="strip" id="pumped"></div>
+      <div class="verdict" id="pumpResult" aria-live="polite"></div>
+    </div>
+    <div class="well" style="margin-top:14px">
+      <h3>Every window you could choose</h3>
+      <p>Each square is one window vxy. Green means some split inside it survives i = 0 and i = 2. Red means every split breaks. Select a square to try it.</p>
+      <div class="map" id="map"></div>
+      <p id="mapSummary" style="margin:8px 0 0;font-weight:600"></p>
+    </div>
+    <div class="more">
+      <h3 id="proofTitle"></h3>
+      <ol id="proof"></ol>
+    </div>
+  </section>
+
+  <section id="treeView">
+    <h2>A repeated variable is what makes pumping possible</h2>
+    <p>With the grammar S → aSb | ab, S appears again below itself. Each extra copy of that loop adds one v on the left and one y on the right.</p>
+    <div class="row">
+      <label style="flex:1;max-width:420px">i (copies) <input type="range" id="ti" min="0" max="5"><output></output></label>
+      <button class="btn main" id="grow">Play</button>
+    </div>
+    <div class="well" id="tree"></div>
+    <div class="strip" id="leaves" style="margin-top:12px"></div>
+    <div class="verdict good" id="treeResult"></div>
+    <div class="more">
+      <h3>The same idea for any context-free language</h3>
+      <ol>
+        <li>Write the grammar in Chomsky Normal Form, where each variable splits into two variables or one letter. Let it have m variables.</li>
+        <li>Choose p = 2ᵐ. A string of p or more letters needs a tree with more than m variables on its longest path.</li>
+        <li>There are only m variables, so one of them, call it A, appears twice on that path.</li>
+        <li>The part from the upper A to the lower A can be removed or repeated, and the tree is still valid. What it adds on the left is v and on the right is y.</li>
+      </ol>
+    </div>
+  </section>
+  </div>
+</main>
+
+<script id="logic">
+// ---- languages and pumping ------------------------------------------------
+function inLanguage(id, s) {
+  if (id === 'ww') {
+    var half = s.length / 2;
+    return /^[ab]*$/.test(s) && s.length % 2 === 0 && s.slice(0, half) === s.slice(half);
+  }
+  if (id === 'wwr') return /^[ab]+$/.test(s) && s.length % 2 === 0 && s === s.split('').reverse().join('');
+  var m = s.match(id === 'anbn' ? /^(a+)(b+)$/ : /^(a+)(b+)(c+)$/);
+  return !!m && m.slice(1).every(function (g) { return g.length === m[1].length; });
+}
+
+// one line on why s is, or is not, in the language
+function explain(id, s) {
+  var ok = inLanguage(id, s), half = s.length / 2;
+  if (id === 'ww') {
+    if (s.length % 2) return 'It has ' + s.length + ' letters, an odd number, so it cannot be two equal halves.';
+    return 'First half ' + (s.slice(0, half) || '(empty)') + ', second half ' + (s.slice(half) || '(empty)') + (ok ? ': identical.' : ': they differ.');
+  }
+  if (!s) return 'The string is empty, and n must be at least 1.';
+  var letters = id === 'anbn' ? ['a', 'b'] : ['a', 'b', 'c'];
+  var counts = 'Counts: ' + letters.map(function (c) { return (s.split(c).length - 1) + ' ' + c; }).join(', ') + '. ';
+  if (ok) return counts + 'All equal and in order.';
+  var ordered = (id === 'anbn' ? /^a*b*$/ : /^a*b*c*$/).test(s);
+  return counts + (ordered ? 'They must all be equal.' : 'The letters are also out of order.');
+}
+
+function testString(id, p) {
+  var a = 'a'.repeat(p), b = 'b'.repeat(p);
+  if (id === 'ww') return a + b + a + b;
+  return id === 'anbn' ? a + b : a + b + 'c'.repeat(p);
+}
+
+function split(s, start, vLen, xLen, yLen) {
+  var xAt = start + vLen, yAt = xAt + xLen, zAt = yAt + yLen;
+  return { u: s.slice(0, start), v: s.slice(start, xAt), x: s.slice(xAt, yAt), y: s.slice(yAt, zAt), z: s.slice(zAt) };
+}
+
+function isAllowed(s, p, start, vLen, xLen, yLen) {
+  var len = vLen + xLen + yLen;
+  return vLen + yLen >= 1 && len <= p && start >= 0 && start + len <= s.length;
+}
+
+function pump(parts, i) {
+  return parts.u + parts.v.repeat(i) + parts.x + parts.y.repeat(i) + parts.z;
+}
+
+// One cell per window vxy: does any division of it survive i = 0 and i = 2?
+function windowMap(id, s, p) {
+  var rows = [];
+  for (var len = 1; len <= p; len++) {
+    var row = [];
+    for (var start = 0; start + len <= s.length; start++) {
+      var cell = { start: start, len: len, survivor: null };
+      for (var v = 0; v <= len && !cell.survivor; v++)
+        for (var x = 0; v + x <= len && !cell.survivor; x++) {
+          var y = len - v - x;
+          if (v + y === 0) continue;
+          var parts = split(s, start, v, x, y);
+          if (inLanguage(id, pump(parts, 0)) && inLanguage(id, pump(parts, 2))) cell.survivor = { vLen: v, xLen: x, yLen: y };
+        }
+      row.push(cell);
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+// ---- pushdown automata ----------------------------------------------------
+// rule: [from, letter read ('' = none), symbol popped ('' = none), symbols pushed, to, is a guess]
+var MACHINES = {
+  anbn: { accept: 'qf', states: ['q0', 'q1', 'qf'], rules: [
+    ['q0', 'a', '', 'A', 'q0'], ['q0', 'b', 'A', '', 'q1'], ['q1', 'b', 'A', '', 'q1'], ['q1', '', 'Z', 'Z', 'qf']] },
+  anbncn: { accept: 'qf', states: ['q0', 'q1', 'q2', 'qf'], rules: [
+    ['q0', 'a', '', 'A', 'q0'], ['q0', 'b', 'A', '', 'q1'], ['q1', 'b', 'A', '', 'q1'], ['q1', '', 'Z', 'Z', 'q2'],
+    ['q2', 'c', '', '', 'qf'], ['qf', 'c', '', '', 'qf']] },
+  wwr: { accept: 'qf', states: ['q0', 'q1', 'qf'], rules: [
+    ['q0', 'a', '', 'A', 'q0'], ['q0', 'b', '', 'B', 'q0'], ['q0', '', 'A', 'A', 'q1', true], ['q0', '', 'B', 'B', 'q1', true],
+    ['q1', 'a', 'A', '', 'q1'], ['q1', 'b', 'B', '', 'q1'], ['q1', '', 'Z', 'Z', 'qf']] }
+};
+
+// Breadth-first search over every choice the machine could make.
+// The stack is a string with its top at the end. guessAt limits where a guess may happen.
+function simulate(id, input, guessAt) {
+  var machine = MACHINES[id];
+  var queue = [{ state: 'q0', pos: 0, stack: 'Z', rule: -1, parent: null }];
+  var seen = {}, best = queue[0], accepted = false;
+  for (var k = 0; k < queue.length && !accepted; k++) {
+    var c = queue[k];
+    if (c.pos > best.pos || (c.pos === best.pos && c !== best)) best = c;
+    if (c.state === machine.accept && c.pos === input.length) { best = c; accepted = true; break; }
+    machine.rules.forEach(function (r, n) {
+      if (r[0] !== c.state) return;
+      if (r[1] && input[c.pos] !== r[1]) return;
+      if (r[2] && c.stack[c.stack.length - 1] !== r[2]) return;
+      if (r[5] && guessAt !== undefined && c.pos !== guessAt) return;
+      var next = { state: r[4], pos: c.pos + (r[1] ? 1 : 0),
+        stack: (r[2] ? c.stack.slice(0, -1) : c.stack) + r[3], rule: n, parent: c };
+      var key = next.state + '|' + next.pos + '|' + next.stack;
+      if (!seen[key]) { seen[key] = true; queue.push(next); }
+    });
+  }
+  var path = [];
+  for (var at = best; at; at = at.parent) path.unshift(at);
+  return { accepted: accepted, path: path };
+}
+
+function guesses(input) {
+  return input.split('').map(function (_, k) { return { at: k + 1, ok: simulate('wwr', input, k + 1).accepted }; });
+}
+</script>
+
+<script id="ui">
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+  var NAMES = { anbn: 'aⁿbⁿ', anbncn: 'aⁿbⁿcⁿ', ww: 'ww', wwr: 'wwᴿ' };
+  var EXAMPLES = { anbn: 'aaabbb', anbncn: 'aabbccc', wwr: 'abbbba' };
+  var ABOUT = {
+    anbn: 'Push an A for every a, pop one for every b. If only the bottom marker Z is left, the counts match.',
+    anbncn: 'The best one stack can do: match a with b, then read the c’s. By then the stack has nothing left to count them with.',
+    wwr: 'A string followed by its reverse. A stack returns things in reverse order, so this works. A plain repeat, ww, has no such machine.'
+  };
+  var view = 'home';
+  var WHY = {
+    anbn: 'The stack is a counter. Every a adds a plate and every b removes one, so the plates run out exactly when the two counts match. Because one stack is enough, aⁿbⁿ is context-free.',
+    anbncn: 'Matching the b’s uses up every plate, so the count of n is gone when the first c arrives. Trying a different design will not help: the pumping lemma proves that no pushdown automaton accepts exactly aⁿbⁿcⁿ.',
+    wwr: 'The last letter pushed is the first one popped, so the stack hands the first half back in reverse. That suits a mirror image wwᴿ. A repeat ww needs the letters back in the same order, which a stack cannot do.'
+  };
+
+  function press(sel, key, value) {
+    all(sel + ' button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset[key] === value); });
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function verdict(node, kind, text) { node.className = 'verdict ' + kind; node.textContent = text; node.hidden = false; }
+  function slider(id, value, max) {
+    var s = $(id);
+    if (max !== undefined) s.max = max;
+    s.value = value;
+    s.nextElementSibling.textContent = value;
+  }
+
+  // ---- stack machine ------------------------------------------------------
+  var mid = 'anbn', word = EXAMPLES.anbn, run, at = 0, timer = null, shownStack = '';
+
+  function load() {
+    stop();
+    run = simulate(mid, word);
+    at = 0;
+    shownStack = '';
+    press('#machines', 'id', mid);
+    $('word').value = word;
+    $('about').textContent = ABOUT[mid];
+    $('why').textContent = WHY[mid];
+    $('rules').textContent = '';
+    MACHINES[mid].rules.forEach(function (r) {
+      var row = el('tr');
+      [r[0], r[1] || 'ε', r[2] || 'ε', r[3] || 'ε', r[4]].forEach(function (v) { row.appendChild(el('td', '', v)); });
+      $('rules').appendChild(row);
+    });
+    $('guessBox').hidden = mid !== 'wwr';
+    if (mid === 'wwr') {
+      $('guesses').textContent = '';
+      guesses(word).forEach(function (g) {
+        $('guesses').appendChild(el('span', 'chip' + (g.ok ? ' ok' : ''), 'after letter ' + g.at + (g.ok ? ': works' : ': fails')));
+      });
+    }
+    drawMachine();
+  }
+
+  function ruleLabel(r) {
+    var read = r[1] || 'no letter';
+    if (r[5]) return 'guess middle';
+    if (r[2] === 'Z') return 'only Z left';
+    if (r[3] && !r[2]) return read + ': push ' + r[3];
+    if (r[2] && !r[3]) return read + ': pop ' + r[2];
+    return read + ': keep stack';
+  }
+
+  function drawDiagram(current, used) {
+    var m = MACHINES[mid], gap = 660 / m.states.length, y = 130, svg = '', place = {}, labels = {};
+    m.states.forEach(function (s, k) { place[s] = gap * k + gap / 2; });
+    m.rules.forEach(function (r, n) {
+      var key = r[0] + '>' + r[4];
+      labels[key] = labels[key] || [];
+      var text = ruleLabel(r);
+      var old = labels[key].filter(function (l) { return l.text === text; })[0];
+      if (!old) labels[key].push(old = { text: text, on: false });
+      if (n === used) old.on = true;
+    });
+    Object.keys(labels).forEach(function (key) {
+      var ends = key.split('>'), a = place[ends[0]], b = place[ends[1]], list = labels[key];
+      var on = list.some(function (l) { return l.on; }), colour = on ? '#2997ff' : '#86868b', width = on ? 3.5 : 1.8;
+      var lx, ly;
+      if (a === b) {
+        svg += '<path d="M' + (a - 16) + ' ' + (y - 25) + ' C' + (a - 45) + ' ' + (y - 80) + ' ' + (a + 45) + ' ' + (y - 80) + ' ' + (a + 17) + ' ' + (y - 27) + '" fill="none" stroke="' + colour + '" stroke-width="' + width + '" marker-end="url(#tip' + (on ? 'on' : '') + ')"/>';
+        lx = a; ly = y - 74 - (list.length - 1) * 17;
+      } else {
+        svg += '<line x1="' + (a + 30) + '" y1="' + y + '" x2="' + (b - 33) + '" y2="' + y + '" stroke="' + colour + '" stroke-width="' + width + '" marker-end="url(#tip' + (on ? 'on' : '') + ')"/>';
+        lx = (a + b) / 2; ly = y + 46;
+      }
+      list.forEach(function (l, k) {
+        svg += '<text x="' + lx + '" y="' + (ly + k * 17) + '" text-anchor="middle" font-size="14" font-weight="' + (l.on ? 700 : 400) + '" fill="' + (l.on ? '#2997ff' : '#a1a1a6') + '">' + l.text + '</text>';
+      });
+    });
+    m.states.forEach(function (s) {
+      var now = s === current;
+      svg += '<circle cx="' + place[s] + '" cy="' + y + '" r="29" fill="' + (now ? '#f5f5f7' : '#2c2c2e') + '" stroke="' + (now ? '#f5f5f7' : '#86868b') + '" stroke-width="2"/>';
+      if (s === m.accept) svg += '<circle cx="' + place[s] + '" cy="' + y + '" r="23" fill="none" stroke="' + (now ? '#000' : '#86868b') + '" stroke-width="1.5"/>';
+      svg += '<text x="' + place[s] + '" y="' + (y + 6) + '" text-anchor="middle" font-size="17" font-weight="600" fill="' + (now ? '#000' : '#f5f5f7') + '">' + s + '</text>';
+    });
+    var tip = function (name, colour) {
+      return '<marker id="' + name + '" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + colour + '"/></marker>';
+    };
+    $('diagram').innerHTML = '<defs>' + tip('tip', '#86868b') + tip('tipon', '#2997ff') + '</defs>' + svg;
+  }
+
+  function drawStack(stack) {
+    var tube = $('stack');
+    tube.textContent = '';
+    stack.split('').forEach(function (s, k) {
+      var plate = el('div', 'plate ' + s, s);
+      if (k === stack.length - 1 && shownStack && stack.length > shownStack.length) plate.classList.add('drop');
+      tube.appendChild(plate);
+    });
+    shownStack = stack;
+  }
+
+  function sentence(c) {
+    if (c.rule < 0) return 'Ready. The stack holds only the bottom marker Z.';
+    var r = MACHINES[mid].rules[c.rule];
+    if (r[5]) return 'Guess: this is the middle. From now on, match and pop.';
+    if (r[2] === 'Z') return 'Only Z is left, so the counts matched. Move to ' + r[4] + '.';
+    if (r[3] && !r[2]) return 'Read ' + r[1] + '. Pushed ' + r[3] + ' onto the stack.';
+    if (r[2] && !r[3]) return 'Read ' + r[1] + '. Popped ' + r[2] + ' off the stack.';
+    return 'Read ' + r[1] + '. Nothing to compare it with, so the stack stays as it is.';
+  }
+
+  function drawMachine() {
+    var c = run.path[at], end = at === run.path.length - 1;
+    $('tape').textContent = '';
+    word.split('').forEach(function (ch, k) {
+      $('tape').appendChild(el('span', 'tile' + (k === c.pos - 1 ? ' head' : k < c.pos - 1 ? ' done' : ''), ch));
+    });
+    drawDiagram(c.state, c.rule);
+    all('#rules tr').forEach(function (row, k) { row.className = k === c.rule ? 'now' : ''; });
+    drawStack(c.stack);
+    $('say').textContent = sentence(c);
+    $('back').disabled = at === 0;
+    $('step').disabled = end;
+    $('result').hidden = !end;
+    if (!end) return;
+    var inside = inLanguage(mid, word);
+    if (run.accepted && inside) verdict($('result'), 'good', 'Accepted. ' + word + ' is in ' + NAMES[mid] + '.');
+    else if (run.accepted) verdict($('result'), 'warn', 'Accepted, but ' + word + ' is not in ' + NAMES[mid] + '. The stack could not count the c’s.');
+    else verdict($('result'), 'bad', 'Rejected. ' + (c.pos < word.length ? 'No rule fits letter ' + (c.pos + 1) + '.' : 'The input ended before the machine could reach the accepting state.'));
+  }
+
+  function stop() { clearInterval(timer); timer = null; $('play').textContent = 'Play'; }
+  function forward() {
+    if (at < run.path.length - 1) { at++; drawMachine(); }
+    if (at === run.path.length - 1) stop();
+  }
+  $('play').addEventListener('click', function () {
+    if (timer) return stop();
+    if (at === run.path.length - 1) { at = 0; shownStack = ''; drawMachine(); }
+    $('play').textContent = 'Pause';
+    timer = setInterval(forward, 900);
+  });
+  $('step').addEventListener('click', function () { stop(); forward(); });
+  $('back').addEventListener('click', function () { stop(); if (at > 0) { at--; drawMachine(); } });
+  $('restart').addEventListener('click', load);
+  $('word').addEventListener('input', function () {
+    word = this.value.toLowerCase().replace(mid === 'anbncn' ? /[^abc]/g : /[^ab]/g, '');
+    load();
+  });
+  all('#machines button').forEach(function (b) {
+    b.addEventListener('click', function () { mid = b.dataset.id; word = EXAMPLES[mid]; load(); });
+  });
+
+  // ---- pump it ------------------------------------------------------------
+  var st = { lang: 'anbncn', p: 4, i: 2, start: 2, v: 1, x: 1, y: 1 };
+
+  var PROOF = {
+    anbn: ['Why aⁿbⁿ survives pumping', [
+      'Take any long string aⁿbⁿ.',
+      'Let v be the last a, x be empty, and y be the first b. The window vxy is only 2 letters long.',
+      'Pumping adds or removes one a and one b together, so the two counts stay equal for every i.',
+      'So the lemma finds nothing wrong, as expected: aⁿbⁿ is context-free.']],
+    anbncn: ['The proof that aⁿbⁿcⁿ is not context-free', [
+      'Suppose it is context-free, with pumping length p. Take s = aᵖbᵖcᵖ.',
+      'The window vxy has at most p letters, so it cannot reach from the a’s to the c’s. It misses at least one of the three letters.',
+      'v and y are not both empty, so pumping changes at least one count, but never the missing letter’s count.',
+      'The three counts are no longer equal. That is a contradiction, for every p.']],
+    ww: ['The proof that ww is not context-free', [
+      'Suppose it is context-free, with pumping length p. Take s = aᵖbᵖaᵖbᵖ.',
+      'Remove v and y (i = 0). If an odd number of letters went, the result cannot be two equal halves.',
+      'If the window lies inside one half of s, the two halves of the result end or begin with different letters.',
+      'If the window crosses the middle, it removes b’s from the first block of b’s or a’s from the second block of a’s, but not from the other blocks, so the halves differ.']]
+  };
+
+  function tiles(node, chunks) {
+    node.textContent = '';
+    chunks.forEach(function (c) {
+      c[1].split('').forEach(function (ch) { node.appendChild(el('span', 'tile ' + c[0], ch)); });
+    });
+    if (!node.childNodes.length) node.textContent = 'empty string';
+  }
+  function chunks(parts, i) {
+    return [['', parts.u], ['v', parts.v.repeat(i)], ['x', parts.x], ['y', parts.y.repeat(i)], ['', parts.z]];
+  }
+
+  function drawPump() {
+    var s = testString(st.lang, st.p);
+    st.start = Math.min(st.start, s.length - 1);
+    ['v', 'x', 'y'].forEach(function (k) { st[k] = Math.min(st[k], st.p); });
+    press('#langs', 'id', st.lang);
+    slider('p', st.p); slider('i', st.i); slider('start', st.start, s.length - 1);
+    slider('v', st.v, st.p); slider('x', st.x, st.p); slider('y', st.y, st.p);
+    var len = st.v + st.x + st.y;
+    if (!isAllowed(s, st.p, st.start, st.v, st.x, st.y)) {
+      tiles($('original'), [['', s]]);
+      $('pumped').textContent = 'no result';
+      verdict($('pumpResult'), 'warn', st.v + st.y === 0 ? 'Not allowed: v and y cannot both be empty.'
+        : len > st.p ? 'Not allowed: the window vxy has ' + len + ' letters, more than p = ' + st.p + '.'
+        : 'Not allowed: the window runs past the end of the string.');
+    } else {
+      var parts = split(s, st.start, st.v, st.x, st.y), out = pump(parts, st.i), ok = inLanguage(st.lang, out);
+      tiles($('original'), chunks(parts, 1));
+      tiles($('pumped'), chunks(parts, st.i));
+      verdict($('pumpResult'), ok ? 'good' : 'bad',
+        (ok ? 'Still in ' : 'Broken: no longer in ') + NAMES[st.lang] + ' with i = ' + st.i + '. ' + explain(st.lang, out));
+    }
+    $('proofTitle').textContent = PROOF[st.lang][0];
+    $('proof').textContent = '';
+    PROOF[st.lang][1].forEach(function (line) { $('proof').appendChild(el('li', '', line)); });
+    drawMap(s);
+  }
+
+  function drawMap(s) {
+    var rows = windowMap(st.lang, s, st.p), total = 0, green = 0;
+    $('map').textContent = '';
+    rows.forEach(function (row) {
+      var line = el('div', 'maprow');
+      line.appendChild(el('b', '', 'length ' + row[0].len));
+      row.forEach(function (c) {
+        total++;
+        if (c.survivor) green++;
+        var on = c.start === st.start && c.len === st.v + st.x + st.y;
+        var b = el('button', 'cell' + (c.survivor ? ' ok' : '') + (on ? ' on' : ''), c.survivor ? '✓' : '×');
+        b.setAttribute('aria-label', 'Window at ' + c.start + ', length ' + c.len + (c.survivor ? ', survives' : ', breaks'));
+        b.addEventListener('click', function () {
+          var d = c.survivor || { vLen: Math.ceil(c.len / 2), xLen: 0, yLen: Math.floor(c.len / 2) };
+          st.start = c.start; st.v = d.vLen; st.x = d.xLen; st.y = d.yLen;
+          drawPump();
+        });
+        line.appendChild(b);
+      });
+      $('map').appendChild(line);
+    });
+    $('mapSummary').textContent = green + ' of ' + total + ' windows survive. ' + (st.lang === 'anbn'
+      ? (green ? 'aⁿbⁿ is context-free, so good windows exist: they sit across the middle.' : 'p is too small here.')
+      : 'No window works for this p, so p is not a pumping length. The written proof shows this for every p.');
+  }
+
+  ['p', 'i', 'start', 'v', 'x', 'y'].forEach(function (k) {
+    $(k).addEventListener('input', function () {
+      st[k] = +this.value;
+      // a smaller p shrinks the window so that it still obeys |vxy| <= p
+      if (k === 'p') ['y', 'x', 'v'].forEach(function (part) {
+        var over = st.v + st.x + st.y - st.p;
+        if (over > 0) st[part] = Math.max(0, st[part] - over);
+      });
+      drawPump();
+    });
+  });
+  all('#langs button').forEach(function (b) {
+    b.addEventListener('click', function () { st.lang = b.dataset.id; drawPump(); });
+  });
+
+  // ---- parse tree ---------------------------------------------------------
+  var ti = 1, growTimer = null;
+
+  function drawTree() {
+    var n = ti + 2, w = 46, h = 62, width = 2 * n * w, centre = width / 2, svg = '', leaves = [];
+    var fill = { u: '#2c2c2e', v: '#b64400', x: '#0071e3', y: '#1d7a46' };
+    var line = function (x1, y1, x2, y2) { svg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#86868b" stroke-width="1.6"/>'; };
+    var node = function (x, y, label, part) {
+      svg += '<circle cx="' + x + '" cy="' + y + '" r="18" fill="' + fill[part] + '" stroke="#48484a" stroke-width="1"/>' +
+        '<text x="' + x + '" y="' + (y + 6) + '" text-anchor="middle" font-size="18" font-weight="600" fill="' + (part === 'u' ? '#f5f5f7' : '#fff') + '">' + label + '</text>';
+    };
+    for (var k = 0; k < n; k++) {
+      var y = 26 + k * h, last = k === n - 1;
+      var left = k * w + w / 2, right = width - left;
+      line(centre, y, left, y + h);
+      line(centre, y, right, y + h);
+      if (!last) line(centre, y, centre, y + h);
+      var a = last ? 'x' : k === 0 ? 'u' : 'v', b = last ? 'x' : k === 0 ? 'u' : 'y';
+      node(left, y + h, 'a', a);
+      node(right, y + h, 'b', b);
+      node(centre, y, 'S', last ? 'x' : k === 0 ? 'u' : 'v');
+    }
+    $('tree').innerHTML = '<svg width="' + width + '" height="' + (52 + n * h) + '" role="img" aria-label="Parse tree with ' + n + ' levels">' + svg + '</svg>';
+    var parts = { u: 'a', v: 'a', x: 'ab', y: 'b', z: 'b' };
+    tiles($('leaves'), chunks(parts, ti));
+    slider('ti', ti);
+    $('treeResult').textContent = pump(parts, ti) + ' is still in aⁿbⁿ. ' + (ti === 0 ? 'With i = 0 the loop is removed.' : 'The loop is used ' + ti + (ti === 1 ? ' time.' : ' times.'));
+  }
+  function stopGrow() { clearInterval(growTimer); growTimer = null; $('grow').textContent = 'Play'; }
+  $('ti').addEventListener('input', function () { stopGrow(); ti = +this.value; drawTree(); });
+  $('grow').addEventListener('click', function () {
+    if (growTimer) return stopGrow();
+    ti = 0; drawTree();
+    this.textContent = 'Pause';
+    growTimer = setInterval(function () { ti++; drawTree(); if (ti === 5) stopGrow(); }, 800);
+  });
+
+  // ---- landing page -------------------------------------------------------
+  // The hero replays two real runs: one that works, then one that fools the machine.
+  var reel = [];
+  [['anbn', 'aaabbb', 'good', 'Three a, three b. The stack is back to empty, so they match.'],
+   ['anbncn', 'aabbccc', 'warn', 'Accepted, yet there are three c and only two a. The stack had nothing left to count with.']
+  ].forEach(function (r) {
+    var path = simulate(r[0], r[1]).path;
+    path.forEach(function (c, k) {
+      var last = k === path.length - 1;
+      reel.push({ word: r[1], c: c, say: last ? r[3] : c.pos === 0 ? 'Push one plate for each a.' : r[1][c.pos - 1] === 'a' ? 'Reading a: push.' : r[1][c.pos - 1] === 'b' ? 'Reading b: pop.' : 'Reading c: the stack cannot help.' });
+      if (last) reel.push(reel[reel.length - 1], reel[reel.length - 1], reel[reel.length - 1]);
+    });
+  });
+  var frame = 0, heroOn = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function drawHero() {
+    var f = reel[frame];
+    tiles($('heroTape'), [['', f.word]]);
+    all('#heroTape .tile').forEach(function (n, k) { if (k === f.c.pos - 1) n.classList.add('head'); else if (k < f.c.pos - 1) n.classList.add('done'); });
+    $('heroStack').textContent = '';
+    f.c.stack.split('').forEach(function (s) { $('heroStack').appendChild(el('div', 'plate ' + s, s)); });
+    $('heroSay').textContent = f.say;
+    $('heroPause').textContent = heroOn ? 'Pause' : 'Play';
+  }
+  setInterval(function () { if (heroOn && view === 'home') { frame = (frame + 1) % reel.length; drawHero(); } }, 900);
+  $('heroPause').addEventListener('click', function () { heroOn = !heroOn; drawHero(); });
+
+  function drawPreviews() {
+    $('miniDiagram').innerHTML = $('diagram').innerHTML.replace(/tip/g, 'mtip');
+    $('miniTree').innerHTML = $('tree').innerHTML;
+    windowMap('anbncn', testString('anbncn', 4), 4).forEach(function (row) {
+      var line = el('div', 'maprow');
+      line.appendChild(el('b', '', 'length ' + row[0].len));
+      row.forEach(function (c) { line.appendChild(el('span', 'cell' + (c.survivor ? ' ok' : ''))); });
+      $('miniMap').appendChild(line);
+    });
+  }
+
+  // ---- guided tour ----------------------------------------------------------
+  var TOUR = [
+    ['machine', 'Step 1 of 3. Press Play and watch the stack. Then switch to aⁿbⁿcⁿ and play it again.'],
+    ['pump', 'Step 2 of 3. Move the sliders, or pick a square. Every square is red for aⁿbⁿcⁿ.'],
+    ['tree', 'Step 3 of 3. Press Play to see the loop in the tree repeat.']
+  ];
+  var tourAt = -1;
+  function tour(k) {
+    tourAt = k;
+    if (k >= 0) location.hash = 'view=' + TOUR[k][0];
+    render();
+  }
+  $('startTour').addEventListener('click', function () { tour(0); });
+  $('tourNext').addEventListener('click', function () { tour(tourAt === TOUR.length - 1 ? -1 : tourAt + 1); });
+  $('tourSkip').addEventListener('click', function () { tour(-1); });
+
+  // ---- views --------------------------------------------------------------
+  // settings come from the address, e.g. #view=machine&lang=anbncn&step=4
+  function address() { return new URLSearchParams(location.hash.slice(1)); }
+  function render() {
+    var name = address().get('view');
+    view = ['machine', 'pump', 'tree'].indexOf(name) >= 0 ? name : 'home';
+    stop(); stopGrow();
+    $('home').hidden = view !== 'home';
+    $('lab').hidden = view === 'home';
+    $('machine').hidden = view !== 'machine';
+    $('pumpView').hidden = view !== 'pump';
+    $('treeView').hidden = view !== 'tree';
+    all('#views a').forEach(function (a) {
+      if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    // the tour only shows while you are on the step it describes
+    var step = tourAt >= 0 && TOUR[tourAt][0] === view;
+    $('tour').hidden = !step;
+    if (step) { $('tourText').textContent = TOUR[tourAt][1]; $('tourNext').textContent = tourAt === TOUR.length - 1 ? 'Finish' : 'Next'; }
+  }
+  window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
+
+  var hash = address();
+  if (MACHINES[hash.get('lang')]) { mid = hash.get('lang'); word = EXAMPLES[mid]; }
+  load();
+  drawPump();
+  drawTree();
+  drawPreviews();
+  if (hash.has('step')) { at = Math.max(0, Math.min(run.path.length - 1, +hash.get('step') || 0)); drawMachine(); }
+  drawHero();
+  render();
+})();
+</script>
+</body>
+</html>
